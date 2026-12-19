@@ -78,3 +78,13 @@ compile an Android fixture with `ANDROID_HOME` and `GRADLE` set, and syntax
 check StoreKit on macOS with Xcode. Before release exercise actual sandbox
 purchase, cancellation, delayed approval, restart before finish, restore,
 repeat consumable purchase, subscription expiration and refunds.
+
+
+## Desktop support
+
+Windows packaged Store apps only. Use Microsoft Store IDs for durable add-ons. The token is a product reference, never proof of payment. Verify ownership via Microsoft Store collections on your server. finish checks current ownership; durables have no acknowledgement step. Consumables, promotional offers and subscription-specific workflows are unsupported. Purchase UI needs a foreground Store-associated app.
+
+
+## macOS desktop
+
+Build `bash native/macos/build.sh /absolute/path/libsurface_plugin_in_app_purchases.dylib` for macOS 13+. Use a Mac App Store build and StoreKit sandbox account. Uses the same StoreKit 1 queue, server verification and explicit finish policy as iOS.
