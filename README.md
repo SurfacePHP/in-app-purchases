@@ -1,0 +1,80 @@
+# SurfacePHP In-App Purchases
+
+Development package for custom mobile builds (SurfacePHP 0.5.0+). Uses
+Google Play Billing 8.3.0 and Apple's original StoreKit Objective-C API.
+The Apple API is deprecated from iOS 18. Surface Go cannot load this package.
+
+```sh
+composer config repositories.in-app-purchases vcs https://github.com/SurfacePHP/in-app-purchases.git
+composer require surfacephp/in-app-purchases:dev-main
+```
+
+Configure products in Play Console or App Store Connect using your actual app
+identifier. Enable In-App Purchase on the Apple app ID. Install a signed test
+build through the appropriate store testing channel. Use license testers or
+sandbox accounts.
+
+## Product selection
+
+```php
+use Surface\Purchases\Purchases;
+
+Purchases::product('pro', subscription: true)->then($showPlans, $failed);
+```
+
+All methods return a `NativeRequest`. Supply closures and handle synchronous
+exceptions too. Run one operation at a time. For one-time items omit
+`subscription: true`. The response contains `id`, `title`, `description`
+and `offers`. Show store-provided prices. Google subscription offers contain
+`basePlan`, optional `offerId`, and `phases` with `price`, `currency`, ISO
+period, cycle count and Play recurrence mode. One-time offers have a price
+and currency. Apple returns the regular price, currency and optional period.
+Apple promotional offers and subscription plan changes are unsupported.
+
+```php
+// Only after the user selects the displayed offer and confirms the purchase.
+Purchases::buy('pro', subscription: true, offerToken: $offer['offerToken'] ?? null)
+    ->then($reviewTransaction, $failed);
+```
+
+On Android pass the selected offer token whenever present. An expired or
+unrecognized token requires a fresh lookup and selection. Omit it on iOS.
+
+## Verification and recovery
+
+1. Call `Purchases::reconcile()` at startup and on resume. It returns current
+   Play purchases or unfinished StoreKit transactions. Use `restore()` for
+   an explicit Restore Purchases button. It can prompt for Apple sign-in.
+   Both return lists. `buy()` returns a single transaction.
+2. Treat `pending` and `unknown` as unpaid. Never fulfill or finish them.
+   `cancelled` is an error. After a timeout, disconnect, `already_owned`
+   or `reconcile_first`, reconcile before offering another purchase.
+3. For `purchased` and `restored`, send the `store`, `products`, `quantity`,
+   `token`, and `originalTransactionId` when present to your authenticated
+   backend over HTTPS. Never log purchase tokens. These fields are untrusted.
+   Verify with the Google Play Developer API or App Store Server API. On Apple
+   use the original transaction ID for restored purchases. Check app identity,
+   account ownership, products, quantity, revocation and subscription expiry.
+   A restored transaction alone does not establish a current subscription.
+4. Commit fulfillment exactly once using verified store identifiers. Then
+   call `Purchases::finish($token)` with the **current** transaction token.
+   On Apple this removes the transaction from the queue. On Play it acknowledges
+   the purchase; skip acknowledgment if already acknowledged or completed on
+   your backend. For consumables call `finish($token, consumable: true)` to
+   consume on Play. Never consume a subscription. Retry failed completion
+   without granting the purchase twice.
+5. Maintain ongoing access on the backend using store notifications and
+   periodic checks. Consumed items cannot be recovered from the store.
+
+## Checks
+
+```sh
+php tests/contract.php /path/to/surface/autoload.php
+bash tests/mobile.sh /path/to/surface
+```
+
+The contract test uses a fake host. Mobile checks validate both manifests,
+compile an Android fixture with `ANDROID_HOME` and `GRADLE` set, and syntax
+check StoreKit on macOS with Xcode. Before release exercise actual sandbox
+purchase, cancellation, delayed approval, restart before finish, restore,
+repeat consumable purchase, subscription expiration and refunds.

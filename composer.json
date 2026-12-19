@@ -1,0 +1,18 @@
+{
+    "name": "surfacephp/in-app-purchases",
+    "description": "StoreKit and Google Play Billing for SurfacePHP",
+    "license": "MIT",
+    "require": {"php": "^8.4", "surfacephp/surface": ">=0.5.0 <2.0"},
+    "autoload": {"psr-4": {"Surface\\Purchases\\": "src/"}},
+    "extra": {
+        "surfacephp": {
+            "plugin": "in_app_purchases",
+            "android": {
+                "class": "dev.surfacephp.plugins.purchases.Purchases",
+                "sources": "android",
+                "maven": ["com.android.billingclient:billing:8.3.0"]
+            },
+            "ios": {"frameworks": ["StoreKit"]}
+        }
+    }
+}
