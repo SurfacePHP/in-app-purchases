@@ -26,9 +26,9 @@ sandbox accounts.
 ## Product selection
 
 ```php
-use Surface\Purchases\Purchases;
+use Surface\InAppPurchases\InAppPurchases;
 
-Purchases::product('pro', subscription: true)->then($showPlans, $failed);
+InAppPurchases::product('pro', subscription: true)->then($showPlans, $failed);
 ```
 
 All methods return a `NativeRequest`. Supply closures and handle synchronous
@@ -42,7 +42,7 @@ Apple promotional offers and subscription plan changes are unsupported.
 
 ```php
 // Only after the user selects the displayed offer and confirms the purchase.
-Purchases::buy('pro', subscription: true, offerToken: $offer['offerToken'] ?? null)
+InAppPurchases::buy('pro', subscription: true, offerToken: $offer['offerToken'] ?? null)
     ->then($reviewTransaction, $failed);
 ```
 
@@ -51,7 +51,7 @@ unrecognized token requires a fresh lookup and selection. Omit it on iOS.
 
 ## Verification and recovery
 
-1. Call `Purchases::reconcile()` at startup and on resume. It returns current
+1. Call `InAppPurchases::reconcile()` at startup and on resume. It returns current
    Play purchases or unfinished StoreKit transactions. Use `restore()` for
    an explicit Restore Purchases button. It can prompt for Apple sign-in.
    Both return lists. `buy()` returns a single transaction.
@@ -66,7 +66,7 @@ unrecognized token requires a fresh lookup and selection. Omit it on iOS.
    account ownership, products, quantity, revocation and subscription expiry.
    A restored transaction alone does not establish a current subscription.
 4. Commit fulfillment exactly once using verified store identifiers. Then
-   call `Purchases::finish($token)` with the **current** transaction token.
+   call `InAppPurchases::finish($token)` with the **current** transaction token.
    On Apple this removes the transaction from the queue. On Play it acknowledges
    the purchase; skip acknowledgment if already acknowledged or completed on
    your backend. For consumables call `finish($token, consumable: true)` to

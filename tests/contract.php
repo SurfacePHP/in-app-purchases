@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Surface\NativePluginException;
 use Surface\NativeRequest;
-use Surface\Purchases\Purchases;
+use Surface\InAppPurchases\InAppPurchases;
 
 require ($argv[1] ?? dirname(__DIR__) . '/vendor/autoload.php');
-require_once dirname(__DIR__) . '/src/Purchases.php';
+require_once dirname(__DIR__) . '/src/InAppPurchases.php';
 
 function check(bool $condition, string $message): void
 {
@@ -45,11 +45,11 @@ function resolve(NativeRequest $request, mixed $expected): void
 
 $calls = [];
 foreach ([
-    fn() => Purchases::product(''),
-    fn() => Purchases::buy('bad id'),
-    fn() => Purchases::buy('coins', offerToken: ''),
-    fn() => Purchases::finish("bad\ntoken"),
-    fn() => Purchases::finish(str_repeat('t', 8193)),
+    fn() => InAppPurchases::product(''),
+    fn() => InAppPurchases::buy('bad id'),
+    fn() => InAppPurchases::buy('coins', offerToken: ''),
+    fn() => InAppPurchases::finish("bad\ntoken"),
+    fn() => InAppPurchases::finish(str_repeat('t', 8193)),
 ] as $invalid) {
     try {
         $invalid();
@@ -58,11 +58,11 @@ foreach ([
     }
 }
 $transaction = ['store' => 'google', 'products' => ['pro'], 'token' => 'order', 'state' => 'purchased'];
-resolve(Purchases::product('pro', true), ['id' => 'pro', 'offers' => [['offerToken' => 'monthly']]]);
-resolve(Purchases::buy('pro', true, 'monthly'), ['state' => 'pending']);
-resolve(Purchases::buy('coins'), 'cancelled');
-resolve(Purchases::reconcile(), [$transaction]);
-resolve(Purchases::restore(), []);
+resolve(InAppPurchases::product('pro', true), ['id' => 'pro', 'offers' => [['offerToken' => 'monthly']]]);
+resolve(InAppPurchases::buy('pro', true, 'monthly'), ['state' => 'pending']);
+resolve(InAppPurchases::buy('coins'), 'cancelled');
+resolve(InAppPurchases::reconcile(), [$transaction]);
+resolve(InAppPurchases::restore(), []);
 check($calls === [
     ['product', ['id' => 'pro', 'type' => 'subs']],
     ['buy', ['id' => 'pro', 'type' => 'subs', 'offerToken' => 'monthly']],
@@ -70,10 +70,10 @@ check($calls === [
     ['reconcile', []],
     ['restore', []],
 ], 'Unexpected operation or automatic fulfillment');
-resolve(Purchases::finish('order'), true);
-resolve(Purchases::finish('consumable-order', true), true);
+resolve(InAppPurchases::finish('order'), true);
+resolve(InAppPurchases::finish('consumable-order', true), true);
 check(array_slice($calls, -2) === [
     ['finish', ['token' => 'order', 'consumable' => false]],
     ['finish', ['token' => 'consumable-order', 'consumable' => true]],
 ], 'Incorrect finish mode');
-echo "Purchases PHP contract passed\n";
+echo "InAppPurchases PHP contract passed\n";

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Surface\Purchases;
+namespace Surface\InAppPurchases;
 
 use InvalidArgumentException;
 use Surface\Native;
 use Surface\NativeRequest;
 
-final class Purchases
+final class InAppPurchases
 {
     private const PLUGIN = 'in_app_purchases';
 
