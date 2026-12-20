@@ -1,12 +1,21 @@
-# SurfacePHP In-App Purchases
+<p align="center">
+  <a href="https://github.com/SurfacePHP/surface"><img src="docs/banner.svg" alt="SurfacePHP In-App Purchases" width="100%"></a>
+</p>
 
-Development package for custom mobile builds (SurfacePHP 0.5.0+). Uses
+<p align="center"><strong>StoreKit and Google Play Billing for SurfacePHP</strong></p>
+
+<p align="center">
+  <a href="https://packagist.org/packages/surfacephp/in-app-purchases"><img alt="Packagist downloads" src="https://img.shields.io/packagist/dt/surfacephp/in-app-purchases?style=flat-square&amp;logo=packagist"></a>
+</p>
+
+<p align="center"><a href="LICENSE">MIT</a> · <a href="https://opencollective.com/surfacephp">Sponsor SurfacePHP</a></p>
+
+Plugin for custom mobile builds (SurfacePHP 0.5.0+). Uses
 Google Play Billing 8.3.0 and Apple's original StoreKit Objective-C API.
 The Apple API is deprecated from iOS 18. Surface Go cannot load this package.
 
 ```sh
-composer config repositories.in-app-purchases vcs https://github.com/SurfacePHP/in-app-purchases.git
-composer require surfacephp/in-app-purchases:dev-main
+composer require surfacephp/in-app-purchases
 ```
 
 Configure products in Play Console or App Store Connect using your actual app
