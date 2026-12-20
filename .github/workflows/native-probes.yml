@@ -1,7 +1,6 @@
 name: Native probes
 on:
-  push:
-    branches: [ci/native-probes]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
