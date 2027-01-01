@@ -13,9 +13,17 @@ struct Job {
     id: String,
     start: Instant,
     rx: Receiver<Reply>,
+    worker: std::thread::JoinHandle<()>,
 }
 static JOB: Mutex<Option<Job>> = Mutex::new(None);
 fn dispatch(op: &str, p: &Value) -> Reply {
+    // Reject unsupported calls before loading WinRT or opening a Store context.
+    if !matches!(
+        op,
+        "poll" | "product" | "buy" | "restore" | "reconcile" | "finish"
+    ) {
+        return Err("unknown operation".into());
+    }
     let mut slot = JOB.lock().map_err(|_| "worker unavailable")?;
     if op == "poll" {
         let job = slot
@@ -27,9 +35,16 @@ fn dispatch(op: &str, p: &Value) -> Reply {
             Err(TryRecvError::Empty) if job.start.elapsed().as_secs() < 600 => {
                 return Ok(json!({"done":false}))
             }
-            _ => Err("worker interrupted or timed out".into()),
+            Err(TryRecvError::Empty) => {
+                *slot = None;
+                return Err("worker interrupted or timed out".into());
+            }
+            Err(TryRecvError::Disconnected) => Err("worker interrupted or timed out".into()),
         };
-        *slot = None;
+        // Receiving a reply does not guarantee the thread has left this DLL.
+        if let Some(job) = slot.take() {
+            job.worker.join().map_err(|_| "worker interrupted")?;
+        }
         return result;
     }
     if slot
@@ -45,7 +60,7 @@ fn dispatch(op: &str, p: &Value) -> Reply {
     let (tx, rx) = mpsc::channel();
     let op = op.to_owned();
     let p = p.clone();
-    std::thread::Builder::new()
+    let worker = std::thread::Builder::new()
         .spawn(move || {
             let _ = tx.send(perform(&op, &p).map_err(|e| e.to_string()));
         })
@@ -53,9 +68,30 @@ fn dispatch(op: &str, p: &Value) -> Reply {
     *slot = Some(Job {
         id: id.clone(),
         rx,
+        worker,
         start: Instant::now(),
     });
     Ok(json!({"request":id}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unsupported_requests_never_start_store_jobs() {
+        for op in ["acceptanceUnknownOperation", "", "BUY", "purchase"] {
+            assert_eq!(
+                dispatch(op, &json!({"id":"example"})),
+                Err("unknown operation".into())
+            );
+            assert!(JOB.lock().unwrap().is_none());
+        }
+        assert_eq!(
+            dispatch("poll", &json!({"request":"0"})),
+            Err("unknown request".into())
+        );
+    }
 }
 type Outcome<T = Value> = Result<T, Box<dyn std::error::Error>>;
 

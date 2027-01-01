@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "surface-plugin-in-app-purchases-windows"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde_json",
  "windows",

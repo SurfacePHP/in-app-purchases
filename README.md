@@ -4,10 +4,6 @@
 
 <p align="center"><strong>StoreKit and Google Play Billing for SurfacePHP</strong></p>
 
-<p align="center">
-  <a href="https://packagist.org/packages/surfacephp/in-app-purchases"><img alt="Packagist downloads" src="https://img.shields.io/packagist/dt/surfacephp/in-app-purchases?style=flat-square&amp;logo=packagist"></a>
-</p>
-
 <p align="center"><a href="LICENSE">MIT</a> · <a href="https://opencollective.com/surfacephp">Sponsor SurfacePHP</a></p>
 
 Plugin for custom mobile builds (SurfacePHP 0.5.0+). Uses
@@ -15,7 +11,8 @@ Google Play Billing 8.3.0 and Apple's original StoreKit Objective-C API.
 The Apple API is deprecated from iOS 18. Surface Go cannot load this package.
 
 ```sh
-composer require surfacephp/in-app-purchases
+# Run inside your project with the private catalog configured.
+surface plugin add in-app-purchases
 ```
 
 Configure products in Play Console or App Store Connect using your actual app
@@ -39,6 +36,8 @@ and `offers`. Show store-provided prices. Google subscription offers contain
 period, cycle count and Play recurrence mode. One-time offers have a price
 and currency. Apple returns the regular price, currency and optional period.
 Apple promotional offers and subscription plan changes are unsupported.
+On Apple, `subscription: true` selects auto-renewable products with a
+subscription period. A mismatched product type returns `product_unavailable`.
 
 ```php
 // Only after the user selects the displayed offer and confirms the purchase.
@@ -48,6 +47,25 @@ InAppPurchases::buy('pro', subscription: true, offerToken: $offer['offerToken'] 
 
 On Android pass the selected offer token whenever present. An expired or
 unrecognized token requires a fresh lookup and selection. Omit it on iOS.
+
+Rebuild the Android client on upgrade. The PHP signatures are unchanged.
+`invalid_product` and `invalid_token` reject malformed input before connecting.
+Handle `product_unavailable`, `offer_required_or_expired`, `no_presenter`,
+`busy`, `billing_unavailable`, `billing_error_<code>` and `disconnected`.
+An empty or unrelated purchase callback returns `reconcile_first`. A malformed
+purchase or a mismatched consumption token returns `invalid_transaction`.
+Refresh ownership after either error. Requests close their Billing connection
+at completion, on host destruction or after 270 seconds (`timeout`).
+
+Rebuild both Apple clients. Purchase and restore require a foreground app.
+An Apple timeout releases the PHP request, but StoreKit can still complete
+the payment or restore later. Use `reconcile()` on resume. A new purchase of
+the same item or another restore can return `reconcile_first` while the old
+operation is outstanding. StoreKit 1 supplies no request ID for restores;
+wait for its completion before retrying. Never retry a purchase automatically.
+`finish_failed` leaves fulfillment records intact; reconcile before retrying
+`finish()`. Shutdown removes the observer and fails the open request with
+`host_closed`. Only failed transactions are finished automatically.
 
 ## Verification and recovery
 

@@ -8,6 +8,7 @@
     "extra": {
         "surfacephp": {
             "plugin": "in_app_purchases",
+            "desktopPlatforms": ["macos", "windows"],
             "android": {
                 "class": "dev.surfacephp.plugins.purchases.Purchases",
                 "sources": "android",
